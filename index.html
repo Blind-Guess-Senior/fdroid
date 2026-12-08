@@ -13,19 +13,40 @@
       padding: 0 1.25rem;
       line-height: 1.6;
     }
+    .qr-box {
+      display: inline-block;
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      margin: 0.75rem 0 1.25rem;
+    }
+    .qr-box img {
+      display: block;
+      width: 220px;
+      height: 220px;
+    }
     code {
       display: inline-block;
-      padding: 0.25rem 0.5rem;
+      padding: 0.3rem 0.55rem;
       border-radius: 6px;
       background: rgba(127, 127, 127, 0.15);
       word-break: break-all;
+      font-size: 0.92rem;
     }
   </style>
 </head>
 <body>
   <h1>Blind Guess Senior's F-Droid Repo</h1>
   <p>Personal F-Droid repository for my open-source Android apps.</p>
+
+  <div class="qr-box">
+    <a href="https://fdroid.blind-guess-senior.cc/repo?fingerprint=2B2620AAAD117D01245F99380B82CB68D7265A27EEB112382CAABAFB908540E2">
+      <img src="qr.svg" alt="F-Droid Repo QR Code" />
+    </a>
+  </div>
+
   <p><strong>Repository URL:</strong><br /><code>https://fdroid.blind-guess-senior.cc/repo</code></p>
-  <p>Add the URL above in your F-Droid client (Settings → Repositories → +).</p>
+  <p><strong>SHA-256 Fingerprint:</strong><br /><code>2B26 20AA AD11 7D01 245F 9938 0B82 CB68 D726 5A27 EEB1 1238 2CAA BAFB 9085 40E2</code></p>
+  <p>Scan the QR code or add the URL above in your F-Droid client (Settings → Repositories → +).</p>
 </body>
 </html>

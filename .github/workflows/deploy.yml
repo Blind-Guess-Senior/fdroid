@@ -77,6 +77,7 @@ jobs:
           mkdir -p _site
           cp -r repo _site/
           [ -f index.html ] && cp index.html _site/
+          [ -f qr.svg ] && cp qr.svg _site/
           touch _site/.nojekyll
 
       - name: Upload Pages artifact
