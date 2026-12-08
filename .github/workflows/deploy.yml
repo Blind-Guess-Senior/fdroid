@@ -1,0 +1,89 @@
+name: Build and Deploy F-Droid Repo
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  schedule:
+    - cron: "0 20 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout fdroid repo
+        uses: actions/checkout@v4
+
+      - name: Install fdroidserver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apksigner
+          pipx install fdroidserver
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch latest TaSaS APK and Fastlane metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p repo
+
+          # 1. 拉取 TaSaS 最新正式 Release 里的 APK
+          gh release download \
+            --repo Blind-Guess-Senior/TaSaS \
+            --pattern "*.apk" \
+            --dir repo/
+
+          # 2. 浅克隆 TaSaS，同步 fastlane 中英文简介/截图/更新日志
+          git clone --depth 1 https://github.com/Blind-Guess-Senior/TaSaS.git /tmp/TaSaS
+          if [ -d /tmp/TaSaS/fastlane/metadata/android ]; then
+            mkdir -p metadata/io.github.blindguesssenior.tasas
+            cp -r /tmp/TaSaS/fastlane/metadata/android/* metadata/io.github.blindguesssenior.tasas/
+          fi
+
+      - name: Prepare keystore & config
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > fdroid-repo.jks
+          python3 - <<'PY'
+          import os, json
+          with open("config.yml", "a", encoding="utf-8") as f:
+              f.write(f"\nkeystorepass: {json.dumps(os.environ['KEYSTORE_PASS'])}\n")
+              f.write(f"keypass: {json.dumps(os.environ['KEY_PASS'])}\n")
+          PY
+          # fdroidserver 强制校验权限，非 600 会拒绝运行
+          chmod 600 config.yml fdroid-repo.jks
+
+      - name: Build F-Droid index
+        run: |
+          fdroid update --pretty
+          rm -f fdroid-repo.jks
+
+          mkdir -p _site
+          cp -r repo _site/
+          [ -f index.html ] && cp index.html _site/
+          touch _site/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

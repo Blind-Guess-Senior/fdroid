@@ -1,0 +1,7 @@
+repo_url: "https://fdroid.blind-guess-senior.cc/repo"
+repo_name: "Blind Guess Senior's F-Droid Repo"
+repo_description: "Personal F-Droid repository for my open-source Android apps."
+
+keystore: "fdroid-repo.jks"
+repo_keyalias: "fdroid-repo"
+

@@ -1,0 +1,15 @@
+# Signing keys & secrets
+*.jks
+*.keystore
+*.p12
+*.b64
+
+# Generated F-Droid repo & build outputs
+repo/
+archive/
+stats/
+tmp/
+_site/
+unsigned/
+logs/
+*.apk
