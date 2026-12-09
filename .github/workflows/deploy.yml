@@ -34,23 +34,64 @@ jobs:
           pipx install fdroidserver
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Fetch latest TaSaS APK and Fastlane metadata
+      - name: Fetch latest TaSaS (Stable & Beta) APKs and Fastlane metadata
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p repo
+          mkdir -p repo /tmp/apks/stable /tmp/apks/beta
 
           # 1. 拉取 TaSaS 最新正式 Release 里的 APK
-          gh release download \
+          if gh release download \
             --repo Blind-Guess-Senior/TaSaS \
             --pattern "*.apk" \
-            --dir repo/
+            --dir /tmp/apks/stable; then
+            cp /tmp/apks/stable/*.apk repo/
+          else
+            echo "::notice::No formal stable release APK found for TaSaS; skipping stable."
+          fi
 
-          # 2. 浅克隆 TaSaS，同步 fastlane 中英文简介/截图/更新日志
+          # 2. 拉取 TaSaS 最新 Beta Pre-release 里的 APK
+          BETA_TAG=$(gh release list \
+            --repo Blind-Guess-Senior/TaSaS \
+            --limit 20 \
+            --json tagName,isPrerelease,isDraft \
+            --jq '[.[] | select(.isPrerelease and (.isDraft | not))][0].tagName // ""')
+          if [ -n "$BETA_TAG" ]; then
+            echo "Found latest beta release: $BETA_TAG"
+            if gh release download "$BETA_TAG" \
+              --repo Blind-Guess-Senior/TaSaS \
+              --pattern "*.apk" \
+              --dir /tmp/apks/beta; then
+              for f in /tmp/apks/beta/*.apk; do
+                cp "$f" "repo/beta-$(basename "$f")"
+              done
+            fi
+          else
+            echo "::notice::No beta pre-release found for TaSaS; skipping beta."
+          fi
+
+          if ! ls repo/*.apk >/dev/null 2>&1; then
+            echo "::error::No APKs were downloaded into repo/."
+            exit 1
+          fi
+
+          # 3. 浅克隆 TaSaS，同步 fastlane 中英文简介/截图/更新日志（正式版 + Beta 版）
           git clone --depth 1 https://github.com/Blind-Guess-Senior/TaSaS.git /tmp/TaSaS
           if [ -d /tmp/TaSaS/fastlane/metadata/android ]; then
             mkdir -p metadata/io.github.blindguesssenior.tasas
             cp -r /tmp/TaSaS/fastlane/metadata/android/* metadata/io.github.blindguesssenior.tasas/
+
+            mkdir -p metadata/io.github.blindguesssenior.tasas.beta
+            cp -r /tmp/TaSaS/fastlane/metadata/android/* metadata/io.github.blindguesssenior.tasas.beta/
+            for locale_dir in metadata/io.github.blindguesssenior.tasas.beta/*/; do
+              [ -d "$locale_dir" ] || continue
+              printf 'TaSaS Beta\n' > "${locale_dir}title.txt"
+              if [ -f "${locale_dir}short_description.txt" ]; then
+                short_desc=$(cat "${locale_dir}short_description.txt")
+                printf '[Beta] %s\n' "$short_desc" > "${locale_dir}short_description.txt"
+              fi
+              rm -rf "${locale_dir}changelogs"
+            done
           fi
 
       - name: Prepare keystore & config

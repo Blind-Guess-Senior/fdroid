@@ -27,3 +27,4 @@ Or add manually:
 ## Included Apps
 
 - [TaSaS](https://github.com/Blind-Guess-Senior/TaSaS) (`io.github.blindguesssenior.tasas`)
+- [TaSaS Beta](https://github.com/Blind-Guess-Senior/TaSaS) (`io.github.blindguesssenior.tasas.beta`)
